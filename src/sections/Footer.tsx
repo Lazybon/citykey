@@ -35,7 +35,7 @@ export function Footer() {
             <img
               src="/logo.png"
               alt="City Key"
-              className="w-40 h-auto mb-6 brightness-0 invert"
+              className="w-40 h-auto mb-6 rounded-xl bg-white"
             />
             <p className="text-gray-400 text-sm leading-relaxed mb-6">
               Профессиональные услуги по изготовлению и ремонту ключей. 

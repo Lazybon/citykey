@@ -44,9 +44,7 @@ export function Header() {
               <img
                 src="/logo.png"
                 alt="City Key"
-                className={`h-10 w-auto transition-all duration-300 ${
-                  isScrolled ? '' : 'brightness-0'
-                }`}
+                className="h-10 w-auto rounded-md"
               />
             </a>
 
