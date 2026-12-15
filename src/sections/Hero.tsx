@@ -1,14 +1,8 @@
 import { Button } from '@/components/ui/button';
+import { workshop } from '@/lib/workshop';
 import { Phone, MessageCircle, ArrowRight, Clock, Shield, MapPin } from 'lucide-react';
-import { useEffect, useState } from 'react';
 
 export function Hero() {
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    setIsVisible(true);
-  }, []);
-
   const scrollToForm = () => {
     document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -18,7 +12,7 @@ export function Hero() {
   };
 
   const features = [
-    { icon: Clock, text: 'Работаем ежедневно' },
+    { icon: Clock, text: `Ежедневно, ${workshop.hours}` },
     { icon: Shield, text: 'Гарантия на все работы' },
     { icon: MapPin, text: 'Выезд к клиенту' },
   ];
@@ -44,11 +38,7 @@ export function Hero() {
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Left Content */}
-          <div 
-            className={`space-y-8 transition-all duration-1000 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-            }`}
-          >
+          <div className="space-y-8 motion-safe:animate-slide-up">
             {/* Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-red-50 rounded-full border border-red-100">
               <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
@@ -62,8 +52,7 @@ export function Hero() {
                 <span className="block gradient-text">и ремонт ключей</span>
               </h1>
               <p className="text-xl text-gray-600 max-w-lg">
-                Автоключи, брелоки, автосигнализации. 
-                Быстро, качественно, с гарантией.
+                {workshop.service}. Автоключи, брелоки и автосигнализации в Тольятти.
               </p>
             </div>
 
@@ -79,7 +68,7 @@ export function Hero() {
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Button>
               <a
-                href="https://t.me/citykey"
+                href={workshop.telegramLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center bg-white hover:bg-gray-50 text-gray-800 border-2 border-gray-200 px-8 py-4 text-base font-semibold rounded-2xl transition-all duration-300 hover:border-gray-300"
@@ -106,11 +95,7 @@ export function Hero() {
           </div>
 
           {/* Right Content - Logo Display */}
-          <div 
-            className={`relative flex items-center justify-center transition-all duration-1000 delay-300 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-            }`}
-          >
+          <div className="relative flex items-center justify-center motion-safe:animate-slide-up [animation-delay:300ms] [animation-fill-mode:backwards]">
             {/* Decorative Ring */}
             <div className="absolute w-[400px] h-[400px] lg:w-[500px] lg:h-[500px] border-2 border-dashed border-red-200 rounded-full animate-[spin_60s_linear_infinite]" />
             <div className="absolute w-[320px] h-[320px] lg:w-[400px] lg:h-[400px] border border-red-100 rounded-full" />

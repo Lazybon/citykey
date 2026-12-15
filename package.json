@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "telegram:chat": "node --env-file=.env.local scripts/telegram-chat.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

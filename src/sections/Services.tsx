@@ -1,11 +1,12 @@
 import { Key, Car, Settings, Shield, Clock, Wrench, ArrowUpRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { workshop } from '@/lib/workshop';
 
 const services = [
   {
     icon: Key,
     title: 'Изготовление ключей',
-    description: 'Копирование всех типов ключей: дверных, сейфовых, почтовых, гаражных. Работаем с любой сложностью.',
+    description: `${workshop.service}. Дубликаты дверных, сейфовых, почтовых и гаражных ключей.`,
     price: 'от 150 ₽',
     color: 'from-amber-500 to-orange-500',
     bgColor: 'bg-amber-50',

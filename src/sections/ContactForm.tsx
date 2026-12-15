@@ -3,37 +3,65 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Send, Phone, User, MessageSquare, CheckCircle, Clock, MapPin, Mail } from 'lucide-react';
+import { Send, Phone, User, MessageSquare, CheckCircle, Clock, MapPin, Mail, Key } from 'lucide-react';
+import { workshop } from '@/lib/workshop';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 export function ContactForm() {
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    message: '',
-  });
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log('Form submitted:', formData);
-    setIsDialogOpen(true);
-    
-    setTimeout(() => {
-      setFormData({ name: '', phone: '', message: '' });
-    }, 3000);
-  };
+    if (isSending) return;
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    setError('');
+    if (!String(data.name).trim() || !/^\+?[0-9 ()-]+$/.test(String(data.phone).trim()) ||
+        !/^\d{10,15}$/.test(String(data.phone).replace(/\D/g, ''))) {
+      setError('Проверьте имя и телефон. Номер должен содержать от 10 до 15 цифр.');
+      return;
+    }
+    if (!__TELEGRAM_ENABLED__) {
+      const body = `Имя: ${data.name}\nТелефон: ${data.phone}\n\n${data.message}`;
+      window.location.href = `${workshop.emailLink}?subject=${encodeURIComponent('Заявка с сайта City Key')}&body=${encodeURIComponent(body)}`;
+      return;
+    }
+    setIsSending(true);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    try {
+      const response = await fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (response.status === 400) {
+        setError('Проверьте имя и телефон. Номер должен содержать от 10 до 15 цифр.');
+      } else if (response.status === 429) {
+        setError('Слишком много заявок. Попробуйте ещё раз через минуту.');
+      } else if (response.status === 503) {
+        setError('Приём заявок временно недоступен. Попробуйте позже.');
+      } else if (response.ok && (await response.json()).ok === true) {
+        form.reset();
+        setIsDialogOpen(true);
+      } else {
+        setError('Не удалось подтвердить отправку. Попробуйте ещё раз позже.');
+      }
+    } catch {
+      setError('Не удалось подтвердить отправку. Проверьте соединение и повторите попытку.');
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const contactInfo = [
-    { icon: Phone, label: 'Телефон', value: '+7 (999) 999-99-99', href: 'tel:+79999999999' },
-    { icon: Mail, label: 'Email', value: 'info@citykey.ru', href: 'mailto:info@citykey.ru' },
-    { icon: MapPin, label: 'Адрес', value: 'г. Москва, ул. Примерная, д. 123', href: '#' },
-    { icon: Clock, label: 'Режим работы', value: 'Пн-Вс: 9:00 - 21:00', href: '#' },
+    { icon: Phone, label: 'Телефон', value: workshop.phone, href: workshop.phoneLink },
+    { icon: Mail, label: 'Email', value: workshop.email, href: workshop.emailLink },
+    { icon: MapPin, label: 'Адрес', value: workshop.address, href: workshop.mapLink },
+    { icon: Clock, label: 'Режим работы', value: `Ежедневно, ${workshop.hours}` },
+    { icon: Key, label: 'Услуга', value: workshop.service },
   ];
 
   return (
@@ -49,33 +77,32 @@ export function ContactForm() {
             <span className="gradient-text"> заявку</span>
           </h2>
           <p className="text-lg text-gray-600">
-            Заполните форму ниже, и мы свяжемся с вами в ближайшее время
+            Позвоните в мастерскую или оставьте заявку. Ответим в рабочее время.
           </p>
         </div>
 
         <div className="grid lg:grid-cols-5 gap-8 lg:gap-12">
           {/* Contact Info */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-soft">
+            <div className="bg-white rounded-3xl p-5 sm:p-8 border border-gray-100 shadow-soft">
               <h3 className="text-xl font-bold text-gray-900 mb-6">Контактная информация</h3>
               
               <div className="space-y-5">
-                {contactInfo.map((item, index) => (
-                  <a
-                    key={index}
-                    href={item.href}
-                    className="flex items-start gap-4 group"
-                  >
-                    <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:bg-red-100 transition-colors">
+                {contactInfo.map(item => (
+                  <div key={item.label} className="flex items-start gap-3 sm:gap-4">
+                    <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors">
                       <item.icon className="w-5 h-5 text-red-600" />
                     </div>
-                    <div>
+                    <div className="min-w-0 font-medium text-gray-900 [overflow-wrap:anywhere]">
                       <p className="text-sm text-gray-500 mb-0.5">{item.label}</p>
-                      <p className="font-medium text-gray-900 group-hover:text-red-600 transition-colors">
-                        {item.value}
-                      </p>
+                      {item.href ? (
+                        <a href={item.href} className="hover:text-red-600 transition-colors"
+                          target={item.href === workshop.mapLink ? '_blank' : undefined} rel="noopener noreferrer">
+                          {item.value}
+                        </a>
+                      ) : <p>{item.value}</p>}
                     </div>
-                  </a>
+                  </div>
                 ))}
               </div>
             </div>
@@ -84,22 +111,20 @@ export function ContactForm() {
             <div className="bg-gradient-to-br from-red-600 to-red-700 rounded-3xl p-8 text-white">
               <h3 className="text-xl font-bold mb-4">Быстрый заказ</h3>
               <p className="text-red-100 mb-6">
-                Нужна срочная помощь? Напишите нам в Telegram или позвоните
+                Нужна срочная помощь? Напишите нам в Telegram или позвоните.
               </p>
               <div className="space-y-3">
                 <a
-                  href="https://t.me/citykey"
+                  href={workshop.telegramLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full bg-white text-red-600 py-3 rounded-xl font-semibold hover:bg-red-50 transition-colors"
                 >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-                  </svg>
+                  <Send className="w-5 h-5" />
                   Написать в Telegram
                 </a>
                 <a
-                  href="tel:+79999999999"
+                  href={workshop.phoneLink}
                   className="flex items-center justify-center gap-2 w-full bg-red-800/50 text-white py-3 rounded-xl font-semibold hover:bg-red-800/70 transition-colors"
                 >
                   <Phone className="w-5 h-5" />
@@ -118,11 +143,14 @@ export function ContactForm() {
                 </div>
                 <div>
                   <h3 className="text-xl font-bold text-gray-900">Форма заявки</h3>
-                  <p className="text-sm text-gray-500">Мастер перезвонит через 5 минут</p>
+                  <p className="text-sm text-gray-500">
+                    {__TELEGRAM_ENABLED__ ? 'Мастер перезвонит в рабочее время' : 'Откроется почтовое приложение. Отправьте письмо из него.'}
+                  </p>
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} aria-busy={isSending} className="space-y-6">
+                <input name="website" tabIndex={-1} autoComplete="off" hidden />
                 <div className="grid sm:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="name" className="text-gray-700 font-medium flex items-center gap-2">
@@ -134,8 +162,9 @@ export function ContactForm() {
                       name="name"
                       type="text"
                       placeholder="Иван Иванов"
-                      value={formData.name}
-                      onChange={handleChange}
+                      autoComplete="name"
+                      maxLength={80}
+                      disabled={isSending}
                       required
                       className="h-12 rounded-xl border-gray-200 focus:border-red-500 focus:ring-red-500/20 transition-all"
                     />
@@ -150,9 +179,10 @@ export function ContactForm() {
                       id="phone"
                       name="phone"
                       type="tel"
-                      placeholder="+7 (999) 999-99-99"
-                      value={formData.phone}
-                      onChange={handleChange}
+                      placeholder="+7 (___) ___-__-__"
+                      autoComplete="tel"
+                      maxLength={32}
+                      disabled={isSending}
                       required
                       className="h-12 rounded-xl border-gray-200 focus:border-red-500 focus:ring-red-500/20 transition-all"
                     />
@@ -168,8 +198,8 @@ export function ContactForm() {
                     id="message"
                     name="message"
                     placeholder="Опишите вашу проблему или нужную услугу..."
-                    value={formData.message}
-                    onChange={handleChange}
+                    maxLength={1000}
+                    disabled={isSending}
                     rows={5}
                     className="rounded-xl border-gray-200 focus:border-red-500 focus:ring-red-500/20 resize-none transition-all"
                   />
@@ -177,15 +207,26 @@ export function ContactForm() {
 
                 <Button
                   type="submit"
+                  disabled={isSending}
                   size="lg"
                   className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-6 rounded-xl transition-all duration-300 shadow-lg shadow-red-200 hover:shadow-xl hover:shadow-red-200"
                 >
                   <Send className="mr-2 h-5 w-5" />
-                  Отправить заявку
+                  {isSending ? 'Отправляем…' : __TELEGRAM_ENABLED__ ? 'Отправить заявку' : 'Подготовить письмо'}
                 </Button>
 
+                {error && (
+                  <p role="alert" className="text-sm text-red-700">
+                    {error} Можно также <a className="underline" href={workshop.phoneLink}>позвонить</a>.
+                  </p>
+                )}
+
                 <p className="text-xs text-gray-500 text-center">
-                  Нажимая кнопку, вы соглашаетесь с обработкой персональных данных
+                  {__TELEGRAM_ENABLED__
+                    ? 'Отправляя заявку, вы соглашаетесь на передачу данных мастерской через Telegram.'
+                    : 'Если почта не открывается, напишите на '}{!__TELEGRAM_ENABLED__ && (
+                    <a href={workshop.emailLink} className="underline">{workshop.email}</a>
+                  )}
                 </p>
               </form>
             </div>

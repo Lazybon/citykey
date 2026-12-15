@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Phone, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { workshop } from '@/lib/workshop';
 
 const navLinks = [
   { label: 'Услуги', href: '#services' },
@@ -66,7 +67,7 @@ export function Header() {
 
             {/* CTA Buttons */}
             <div className="hidden md:flex items-center gap-3">
-              <a href="tel:+79999999999">
+              <a href={workshop.phoneLink}>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -75,7 +76,7 @@ export function Header() {
                   }`}
                 >
                   <Phone className="w-4 h-4 mr-2" />
-                  +7 (999) 999-99-99
+                  {workshop.phone}
                 </Button>
               </a>
               <Button
@@ -89,6 +90,8 @@ export function Header() {
 
             {/* Mobile Menu Button */}
             <button
+              aria-label={isMobileMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
+              aria-expanded={isMobileMenuOpen}
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
             >
@@ -121,10 +124,10 @@ export function Header() {
             ))}
           </nav>
           <div className="mt-8 space-y-3">
-            <a href="tel:+79999999999" className="block">
+            <a href={workshop.phoneLink} className="block">
               <Button variant="outline" className="w-full justify-center">
                 <Phone className="w-4 h-4 mr-2" />
-                Позвонить
+                {workshop.phone}
               </Button>
             </a>
             <Button

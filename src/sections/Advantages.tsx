@@ -1,5 +1,6 @@
 import { Check, Zap, Award, Headphones, Truck, Lock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { workshop } from '@/lib/workshop';
 
 const advantages = [
   {
@@ -18,10 +19,10 @@ const advantages = [
   },
   {
     icon: Headphones,
-    title: 'Поддержка 24/7',
-    description: 'Консультация и запись на удобное время. Работаем без выходных.',
-    stat: '24/7',
-    statLabel: 'всегда на связи',
+    title: 'Без выходных',
+    description: 'Консультируем по телефону и записываем на удобное время.',
+    stat: workshop.hours,
+    statLabel: 'ежедневно',
   },
   {
     icon: Truck,

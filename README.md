@@ -1,73 +1,42 @@
-# React + TypeScript + Vite
+# City Key
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Сайт мастерской в Тольятти. Контакты, график и адрес меняются в `src/lib/workshop.ts`. Сайт собран на React и Vite. Vercel публикует ветку `main`.
 
-Currently, two official plugins are available:
+## Разработка
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Для локальной проверки использовался Node.js 22.21.1.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Команда `npm run dev` запускает только интерфейс. Для проверки интерфейса вместе с серверной функцией нужен `vercel dev`. В тестах Telegram заменён имитацией ответа, реальные сообщения не отправляются.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Заявки
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Без настроенного бота форма открывает черновик через `mailto:`. Клиент отправляет письмо самостоятельно в своём почтовом приложении.
+
+Когда обе переменные настроены на момент сборки, форма отправляет JSON на `POST /api/leads`. Функция проверяет поля и передаёт имя, телефон и комментарий в один личный чат через [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage). Клиент не выбирает получателя. В браузер из настроек попадает только флаг доступности Telegram. Форма очищается после подтверждения приёма сообщения Telegram.
+
+### Настройка нового бота
+
+1. Создайте бота через `/newbot` в [BotFather](https://t.me/BotFather). Для привязки используйте отдельного бота без webhook и других обработчиков обновлений.
+2. В корне проекта создайте локальный файл `.env.local` с двумя строками. Укажите токен после первого знака равенства. Оставьте вторую строку пустой после знака равенства.
+
+   ```dotenv
+   TELEGRAM_BOT_TOKEN=
+   TELEGRAM_CHAT_ID=
+   ```
+
+3. Придумайте случайную одноразовую метку из 8–64 латинских букв, цифр, дефисов или подчёркиваний. В личном чате с новым ботом отправьте `/start МЕТКА`. Выполните `npm run telegram:chat -- МЕТКА` с той же меткой. Скрипт проверяет сообщения через [getUpdates](https://core.telegram.org/bots/api#getupdates) и записывает идентификатор только при совпадении с одним личным чатом.
+4. В настройках проекта Vercel добавьте обе переменные как секреты для Production и пересоберите сайт. Не добавляйте префикс `VITE_`. Не коммитьте `.env.local` и не публикуйте токен в переписке. Для Preview используйте отдельного тестового бота или оставьте переменные пустыми.
+5. Сделайте контрольную заявку с вымышленными данными и проверьте чат. Смена переменных требует нового деплоя.
+
+### Ограничения
+
+- Заявки не записываются в базу. При тайм-ауте доставка неизвестна, повторная отправка может привести к дублю. При ошибке поля сохраняются до ухода со страницы.
+- Лимит в пять попыток за минуту на IP действует только внутри одного экземпляра функции. При росте спама стоит добавить общее ограничение на уровне хостинга.
+- Для работы на другом хостинге потребуется перенести и обработчик `api/leads.ts`. Копирование одной папки `dist` не запускает серверную функцию.
