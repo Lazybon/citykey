@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+php -l dist/api/leads.php
+php -r 'exit(extension_loaded("curl") ? 0 : 1);'
+test -f dist/index.html
+test -s dist/logo.png
+test -z "$(find dist -name '.env*' -o -name 'telegram.json')"
+
+# Use a clean root so tests never read a real bot configuration.
+root=$(mktemp -d)
+cp -R dist "$root/site"
+php -S 127.0.0.1:18080 -t "$root/site" >"$root/php.log" 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || true' EXIT
+base=http://127.0.0.1:18080
+curl -fsS --retry 4 --retry-connrefused "$base/" -o "$root/page"
+cmp dist/index.html "$root/page"
+
+check() {
+  local expected="$1" status
+  shift
+  status=$(curl -sS -o "$root/result" -w '%{http_code}' "$@" "$base/api/leads.php")
+  if [[ "$status" != "$expected" ]] || ! grep -Fxq '{"ok":false}' "$root/result"; then
+    echo "Expected HTTP $expected, got $status"
+    cat "$root/php.log"
+    exit 1
+  fi
+}
+check 405
+check 415 -d '{}'
+check 403 -H 'Sec-Fetch-Site: cross-site' --json '{}'
+check 400 --json '{'
+check 400 --json '{"name":"Test","phone":"123"}'
+check 400 --json '{"name":"Test","phone":"70000000000","website":"spam"}'
+check 413 --json "$(printf '%08200d' 0)"
+check 503 --json '{"name":"Тест","phone":"+7 (000) 000-00-00","message":"Ключ"}'

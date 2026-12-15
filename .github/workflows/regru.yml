@@ -1,0 +1,89 @@
+name: CityKey on REG.RU
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: citykey-regru-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:regru
+        env:
+          REGRU_TELEGRAM_ENABLED: ${{ vars.REGRU_TELEGRAM_ENABLED }}
+      - run: bash tests/regru.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: citykey-regru
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && vars.REGRU_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: citykey-regru
+          path: dist
+      - name: Publish assets and API before switching the page
+        working-directory: dist
+        env:
+          HOST: ${{ vars.REGRU_HOST }}
+          LOGIN: ${{ vars.REGRU_USER }}
+          WEBROOT: ${{ vars.REGRU_WEBROOT }}
+          KNOWN_HOSTS: ${{ secrets.REGRU_KNOWN_HOSTS }}
+          DEPLOY_KEY: ${{ secrets.REGRU_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$LOGIN" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]
+          [[ "$WEBROOT" =~ ^/[a-zA-Z0-9_./-]+$ && "$WEBROOT" != *..* && "$WEBROOT" != / ]]
+          test -n "$KNOWN_HOSTS" && test -n "$DEPLOY_KEY" || exit 1
+          umask 077
+          keydir=$(mktemp -d)
+          trap 'rm -f "$keydir/key" "$keydir/hosts"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$keydir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$keydir/hosts"
+          unset DEPLOY_KEY KNOWN_HOSTS
+          sftp -b - -i "$keydir/key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$keydir/hosts" -o ConnectTimeout=15 "$LOGIN@$HOST" <<SFTP
+          cd $WEBROOT
+          -mkdir assets
+          -mkdir api
+          put assets/* assets/
+          put logo.png logo.png
+          put api/leads.php api/leads-$GITHUB_SHA.php
+          rename api/leads-$GITHUB_SHA.php api/leads.php
+          put index.html index-$GITHUB_SHA.html
+          rename index-$GITHUB_SHA.html index.html
+          SFTP
+      - name: Verify public release
+        run: |
+          curl --fail --silent --show-error --max-time 20 --retry 2 https://citykeytlt.ru/ -o page.html
+          cmp dist/index.html page.html
+          status=$(curl --silent --show-error --max-time 15 -o result -w '%{http_code}' \
+            -H 'Content-Type: application/json' -d '{}' https://citykeytlt.ru/api/leads.php)
+          test "$status" = 400
+          grep -Fxq '{"ok":false}' result

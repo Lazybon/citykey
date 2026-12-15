@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:regru": "CITYKEY_TARGET=regru npm run build && mkdir -p dist/api && cp hosting/leads.php dist/api/leads.php",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "telegram:chat": "node --env-file=.env.local scripts/telegram-chat.mjs",
     "lint": "eslint .",

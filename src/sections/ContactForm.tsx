@@ -31,7 +31,7 @@ export function ContactForm() {
     setIsSending(true);
 
     try {
-      const response = await fetch('/api/leads', {
+      const response = await fetch(__LEADS_ENDPOINT__, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
