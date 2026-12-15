@@ -1,5 +1,4 @@
 import { Star, Quote } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 
 const testimonials = [
   {
@@ -32,34 +31,10 @@ const testimonials = [
   },
 ];
 
-function TestimonialCard({ testimonial, index }: { testimonial: typeof testimonials[0]; index: number }) {
-  const [isVisible, setIsVisible] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setTimeout(() => setIsVisible(true), index * 100);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.2 }
-    );
-
-    if (cardRef.current) {
-      observer.observe(cardRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, [index]);
-
+function TestimonialCard({ testimonial }: { testimonial: typeof testimonials[0] }) {
   return (
     <div
-      ref={cardRef}
-      className={`group relative bg-white rounded-3xl p-8 border border-gray-100 hover:shadow-soft-lg transition-all duration-500 ${
-        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-      }`}
+      className="group relative bg-white rounded-3xl p-8 border border-gray-100 hover:shadow-soft-lg transition-all duration-500"
     >
       {/* Quote Icon */}
       <div className="absolute top-6 right-6 w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
@@ -91,36 +66,12 @@ function TestimonialCard({ testimonial, index }: { testimonial: typeof testimoni
 }
 
 export function Testimonials() {
-  const [headerVisible, setHeaderVisible] = useState(false);
-  const headerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setHeaderVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.3 }
-    );
-
-    if (headerRef.current) {
-      observer.observe(headerRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <section id="testimonials" className="py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div 
-          ref={headerRef}
-          className={`text-center max-w-2xl mx-auto mb-16 transition-all duration-700 ${
-            headerVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-          }`}
+        <div
+          className="text-center max-w-2xl mx-auto mb-16 transition-all duration-700"
         >
           <span className="inline-block px-4 py-1.5 bg-red-50 text-red-600 text-sm font-medium rounded-full mb-4">
             Отзывы клиентов
@@ -152,7 +103,7 @@ export function Testimonials() {
         {/* Testimonials Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {testimonials.map((testimonial, index) => (
-            <TestimonialCard key={index} testimonial={testimonial} index={index} />
+            <TestimonialCard key={index} testimonial={testimonial} />
           ))}
         </div>
       </div>

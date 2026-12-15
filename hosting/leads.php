@@ -4,6 +4,9 @@ declare(strict_types=1);
 ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 
 function respond(int $status): void
 {
@@ -43,7 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     respond(405);
 }
-if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') {
+$origin = $_SERVER['HTTP_ORIGIN'] ?? null;
+if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site'
+    || ($origin !== null && !in_array($origin, ['https://citykeytlt.ru', 'https://www.citykeytlt.ru'], true))) {
     respond(403);
 }
 if (trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]) !== 'application/json') {
@@ -62,7 +67,7 @@ if (!is_object($data) || !is_string($data->name ?? null) || !is_string($data->ph
 $name = trim($data->name);
 $phone = trim($data->phone);
 $message = trim($data->message ?? '');
-if (!preg_match('/\A[^\r\n]{1,80}\z/u', $name) || !preg_match('/\S/u', $name)
+if (!preg_match('/\A[^\p{Cc}\p{Zl}\p{Zp}]{1,80}\z/u', $name) || !preg_match('/\S/u', $name)
     || strlen($phone) > 32 || !preg_match('/\A\+?[0-9 ()-]+\z/', $phone)
     || !preg_match('/^\d{10,15}$/', preg_replace('/\D/', '', $phone))
     || !preg_match('/\A.{0,1000}\z/us', $message)) {

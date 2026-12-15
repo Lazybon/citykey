@@ -3,14 +3,6 @@ import { workshop } from '@/lib/workshop';
 import { Phone, MessageCircle, ArrowRight, Clock, Shield, MapPin } from 'lucide-react';
 
 export function Hero() {
-  const scrollToForm = () => {
-    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const scrollToServices = () => {
-    document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   const features = [
     { icon: Clock, text: `Ежедневно, ${workshop.hours}` },
     { icon: Shield, text: 'Гарантия на все работы' },
@@ -48,24 +40,29 @@ export function Hero() {
             {/* Main Heading */}
             <div className="space-y-4">
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-[1.1]">
-                Изготовление
-                <span className="block gradient-text">и ремонт ключей</span>
+                Изготовление{' '}
+                <span className="block gradient-text">и ремонт ключей</span> в Тольятти
               </h1>
               <p className="text-xl text-gray-600 max-w-lg">
-                {workshop.service}. Автоключи, брелоки и автосигнализации в Тольятти.
+                {workshop.service}. Делаем дубликаты ключей, изготавливаем автоключи с чипом и ремонтируем брелоки.
+              </p>
+              <p className="text-gray-700">
+                <a className="underline underline-offset-4 hover:text-red-600" href={workshop.mapLink} target="_blank" rel="noopener noreferrer">{workshop.address}</a>
               </p>
             </div>
 
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row gap-4">
               <Button
-                onClick={scrollToForm}
+                asChild
                 size="lg"
                 className="bg-red-600 hover:bg-red-700 text-white px-8 py-6 text-base font-semibold rounded-2xl shadow-glow hover:shadow-lg transition-all duration-300 group"
               >
-                <Phone className="mr-2 h-5 w-5" />
-                Оставить заявку
-                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                <a href="#contact">
+                  <Phone className="mr-2 h-5 w-5" />
+                  Оставить заявку
+                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                </a>
               </Button>
               <a
                 href={workshop.telegramLink}
@@ -104,6 +101,8 @@ export function Hero() {
             <div className="relative bg-white rounded-3xl shadow-soft-lg p-8 lg:p-12">
               <img
                 src="/logo.png"
+                width={1280}
+                height={530}
                 alt="City Key"
                 className="w-full max-w-sm h-auto"
               />
@@ -129,15 +128,15 @@ export function Hero() {
         </div>
 
         {/* Scroll Indicator */}
-        <button
-          onClick={scrollToServices}
+        <a
+          href="#services"
           className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-gray-400 hover:text-red-600 transition-colors group"
         >
           <span className="text-xs font-medium">Листайте вниз</span>
           <div className="w-6 h-10 border-2 border-current rounded-full flex justify-center pt-2 group-hover:border-red-600">
             <div className="w-1.5 h-3 bg-current rounded-full animate-bounce" />
           </div>
-        </button>
+        </a>
       </div>
     </section>
   );

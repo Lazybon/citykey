@@ -1,5 +1,4 @@
 import { Check, Zap, Award, Headphones, Truck, Lock } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 import { workshop } from '@/lib/workshop';
 
 const advantages = [
@@ -47,34 +46,10 @@ const advantages = [
   },
 ];
 
-function AdvantageCard({ advantage, index }: { advantage: typeof advantages[0]; index: number }) {
-  const [isVisible, setIsVisible] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setTimeout(() => setIsVisible(true), index * 80);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.2 }
-    );
-
-    if (cardRef.current) {
-      observer.observe(cardRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, [index]);
-
+function AdvantageCard({ advantage }: { advantage: typeof advantages[0] }) {
   return (
     <div
-      ref={cardRef}
-      className={`group relative bg-white rounded-3xl p-8 border border-gray-100 hover:shadow-soft-lg hover:border-red-100 transition-all duration-500 ${
-        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-      }`}
+      className="group relative bg-white rounded-3xl p-8 border border-gray-100 hover:shadow-soft-lg hover:border-red-100 transition-all duration-500"
     >
       {/* Icon */}
       <div className="w-14 h-14 bg-gradient-to-br from-red-500 to-red-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-red-200 group-hover:scale-110 group-hover:shadow-xl transition-all duration-300">
@@ -101,36 +76,12 @@ function AdvantageCard({ advantage, index }: { advantage: typeof advantages[0]; 
 }
 
 export function Advantages() {
-  const [headerVisible, setHeaderVisible] = useState(false);
-  const headerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setHeaderVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.3 }
-    );
-
-    if (headerRef.current) {
-      observer.observe(headerRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <section id="advantages" className="py-24 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div 
-          ref={headerRef}
-          className={`text-center max-w-2xl mx-auto mb-16 transition-all duration-700 ${
-            headerVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-          }`}
+        <div
+          className="text-center max-w-2xl mx-auto mb-16 transition-all duration-700"
         >
           <span className="inline-block px-4 py-1.5 bg-red-50 text-red-600 text-sm font-medium rounded-full mb-4">
             Почему мы
@@ -147,7 +98,7 @@ export function Advantages() {
         {/* Advantages Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {advantages.map((advantage, index) => (
-            <AdvantageCard key={index} advantage={advantage} index={index} />
+            <AdvantageCard key={index} advantage={advantage} />
           ))}
         </div>
       </div>

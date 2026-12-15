@@ -149,7 +149,8 @@ export function ContactForm() {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} aria-busy={isSending} className="space-y-6">
+              <noscript>Для отправки формы включите JavaScript или свяжитесь с мастером по телефону.</noscript>
+              <form method="post" onSubmit={handleSubmit} aria-busy={isSending} className="space-y-6">
                 <input name="website" tabIndex={-1} autoComplete="off" hidden />
                 <div className="grid sm:grid-cols-2 gap-6">
                   <div className="space-y-2">
@@ -221,9 +222,9 @@ export function ContactForm() {
                   </p>
                 )}
 
-                <p className="text-xs text-gray-500 text-center">
+                <p id="request-data" className="text-sm text-gray-600">
                   {__TELEGRAM_ENABLED__
-                    ? 'Отправляя заявку, вы соглашаетесь на передачу данных мастерской через Telegram.'
+                    ? 'При отправке заявки мастерская получит ваше имя, телефон и комментарий в Telegram, чтобы связаться с вами. Не указывайте пароли и данные документов.'
                     : 'Если почта не открывается, напишите на '}{!__TELEGRAM_ENABLED__ && (
                     <a href={workshop.emailLink} className="underline">{workshop.email}</a>
                   )}

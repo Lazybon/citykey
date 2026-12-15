@@ -2,6 +2,7 @@
 set -euo pipefail
 
 php -l dist/api/leads.php
+node tests/metadata.mjs
 php -r 'exit(extension_loaded("curl") ? 0 : 1);'
 test -f dist/index.html
 test -s dist/logo.png
@@ -30,6 +31,10 @@ check() {
 check 405
 check 415 -d '{}'
 check 403 -H 'Sec-Fetch-Site: cross-site' --json '{}'
+check 403 -H 'Origin: https://example.invalid' --json '{}'
+check 400 -H 'Origin: https://citykeytlt.ru' --json '{}'
+check 400 -H 'Origin: https://www.citykeytlt.ru' --json '{}'
+check 400 --json '{"name":"Test\u0007Name","phone":"70000000000"}'
 check 400 --json '{'
 check 400 --json '{"name":"Test","phone":"123"}'
 check 400 --json '{"name":"Test","phone":"70000000000","website":"spam"}'
@@ -48,6 +53,8 @@ git config --file "$GIT_CONFIG_GLOBAL" url."file://$root/site".insteadOf https:/
 for run in 1 2; do
   bash "$root/update-citykey.sh" || { cat "$root/.citykey-deploy/last-run.log"; exit 1; }
   cmp "$root/www/citykeytlt.ru/index.html" dist/index.html
+  cmp "$root/www/citykeytlt.ru/robots.txt" dist/robots.txt
+  cmp "$root/www/citykeytlt.ru/sitemap.xml" dist/sitemap.xml
   cmp "$root/www/citykeytlt.ru/api/leads.php" dist/api/leads.php
   grep -Fxq original "$root/.citykey-deploy/initial.html"
 done

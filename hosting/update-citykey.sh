@@ -19,12 +19,16 @@ if [[ ! -f "$repo/HEAD" ]]; then git init --bare "$repo"; fi
 git -C "$repo" fetch --no-tags --depth=1 https://github.com/Lazybon/citykey.git refs/heads/regru
 version=$(git -C "$repo" rev-parse FETCH_HEAD)
 echo "$version"
-if [[ -f "$state/current" && $(cat "$state/current") == "$version" ]]; then exit 0; fi
+if [[ -f "$state/current" && $(cat "$state/current") == "$version" &&
+      -s "$site/robots.txt" && -s "$site/sitemap.xml" ]]; then exit 0; fi
 stage=$(mktemp -d "$state/release.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 git -C "$repo" archive "$version" | tar -xf - -C "$stage"
 cd "$stage"
-test -s index.html && test -s logo.png && test -s api/leads.php || exit 1
+files=(assets/*.css assets/*.js logo.png robots.txt sitemap.xml api/leads.php index.html)
+for path in "${files[@]}"; do
+  test -f "$path" && test -s "$path" || exit 1
+done
 [[ -z $(find . -type l -print -quit) ]]
 [[ ! -L "$site/api" && ! -L "$site/assets" ]]
 if [[ ! -f "$state/current" && -f "$site/index.html" && ! -e "$state/initial.html" ]]; then
@@ -32,8 +36,7 @@ if [[ ! -f "$state/current" && -f "$site/index.html" && ! -e "$state/initial.htm
 fi
 mkdir -p -m 755 "$site/assets" "$site/api"
 # Keep the old hashed assets for visitors who already loaded the page.
-for path in assets/*.css assets/*.js logo.png api/leads.php index.html; do
-  test -s "$path"
+for path in "${files[@]}"; do
   chmod 644 "$path"
   mv -f "$path" "$site/$path"
 done

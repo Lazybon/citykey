@@ -1,4 +1,5 @@
 import { Header } from './sections/Header';
+import { Questions } from './sections/Questions';
 import { Hero } from './sections/Hero';
 import { Services } from './sections/Services';
 import { Advantages } from './sections/Advantages';
@@ -10,11 +11,14 @@ function App() {
   return (
     <div className="min-h-screen bg-white">
       <Header />
-      <Hero />
-      <Services />
-      <Advantages />
-      <Testimonials />
-      <ContactForm />
+      <main>
+        <Hero />
+        <Services />
+        <Advantages />
+        <Testimonials />
+        <Questions />
+        <ContactForm />
+      </main>
       <Footer />
     </div>
   );

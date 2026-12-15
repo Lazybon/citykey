@@ -22,12 +22,6 @@ export function Header() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToSection = (href: string) => {
-    const element = document.querySelector(href);
-    element?.scrollIntoView({ behavior: 'smooth' });
-    setIsMobileMenuOpen(false);
-  };
-
   return (
     <>
       <header
@@ -43,6 +37,8 @@ export function Header() {
             <a href="#" className="flex items-center gap-2">
               <img
                 src="/logo.png"
+                width={1280}
+                height={530}
                 alt="City Key"
                 className="h-10 w-auto rounded-md"
               />
@@ -51,38 +47,38 @@ export function Header() {
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-8">
               {navLinks.map((link) => (
-                <button
+                <a
                   key={link.href}
-                  onClick={() => scrollToSection(link.href)}
+                  href={link.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
                   className={`text-sm font-medium transition-colors hover:text-red-600 ${
                     isScrolled ? 'text-gray-700' : 'text-gray-800'
                   }`}
                 >
                   {link.label}
-                </button>
+                </a>
               ))}
             </nav>
 
             {/* CTA Buttons */}
             <div className="hidden md:flex items-center gap-3">
-              <a href={workshop.phoneLink}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`font-medium ${
-                    isScrolled ? 'text-gray-700' : 'text-gray-800'
-                  }`}
-                >
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className={`font-medium ${isScrolled ? 'text-gray-700' : 'text-gray-800'}`}
+              >
+                <a href={workshop.phoneLink}>
                   <Phone className="w-4 h-4 mr-2" />
                   {workshop.phone}
-                </Button>
-              </a>
+                </a>
+              </Button>
               <Button
-                onClick={() => scrollToSection('#contact')}
+                asChild
                 size="sm"
                 className="bg-red-600 hover:bg-red-700 text-white rounded-full px-6"
               >
-                Заказать
+                <a href="#contact">Заказать</a>
               </Button>
             </div>
 
@@ -105,6 +101,7 @@ export function Header() {
 
       {/* Mobile Menu */}
       <div
+        inert={!isMobileMenuOpen}
         className={`fixed inset-0 z-40 bg-white transition-transform duration-300 md:hidden ${
           isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
@@ -112,27 +109,28 @@ export function Header() {
         <div className="pt-24 px-6">
           <nav className="flex flex-col gap-4">
             {navLinks.map((link) => (
-              <button
+              <a
                 key={link.href}
-                onClick={() => scrollToSection(link.href)}
+                href={link.href}
+                onClick={() => setIsMobileMenuOpen(false)}
                 className="text-lg font-medium text-gray-800 py-3 border-b border-gray-100 text-left"
               >
                 {link.label}
-              </button>
+              </a>
             ))}
           </nav>
           <div className="mt-8 space-y-3">
-            <a href={workshop.phoneLink} className="block">
-              <Button variant="outline" className="w-full justify-center">
+            <Button asChild variant="outline" className="w-full justify-center">
+              <a href={workshop.phoneLink}>
                 <Phone className="w-4 h-4 mr-2" />
                 {workshop.phone}
-              </Button>
-            </a>
+              </a>
+            </Button>
             <Button
-              onClick={() => scrollToSection('#contact')}
+              asChild
               className="w-full bg-red-600 hover:bg-red-700"
             >
-              Оставить заявку
+              <a href="#contact" onClick={() => setIsMobileMenuOpen(false)}>Оставить заявку</a>
             </Button>
           </div>
         </div>

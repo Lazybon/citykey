@@ -1,4 +1,5 @@
 import { Phone, MapPin, Clock, Mail, MessageCircle, ChevronRight } from 'lucide-react';
+import { services } from '@/lib/services';
 import { workshop } from '@/lib/workshop';
 
 const quickLinks = [
@@ -8,22 +9,8 @@ const quickLinks = [
   { label: 'Контакты', href: '#contact' },
 ];
 
-const services = [
-  'Изготовление ключей',
-  'Автоключи',
-  'Ремонт брелоков',
-  'Автосигнализации',
-  'Вскрытие замков',
-  'Срочный выезд',
-];
-
 export function Footer() {
   const currentYear = new Date().getFullYear();
-
-  const scrollToSection = (href: string) => {
-    const element = document.querySelector(href);
-    element?.scrollIntoView({ behavior: 'smooth' });
-  };
 
   return (
     <footer className="bg-gray-900 text-white">
@@ -34,6 +21,8 @@ export function Footer() {
           <div className="lg:col-span-1">
             <img
               src="/logo.png"
+              width={1280}
+              height={530}
               alt="City Key"
               className="w-40 h-auto mb-6 rounded-xl bg-white"
             />
@@ -54,13 +43,13 @@ export function Footer() {
             <ul className="space-y-3">
               {quickLinks.map((link) => (
                 <li key={link.href}>
-                  <button
-                    onClick={() => scrollToSection(link.href)}
+                  <a
+                    href={link.href}
                     className="flex items-center text-gray-400 hover:text-white transition-colors group"
                   >
                     <ChevronRight className="w-4 h-4 mr-2 text-red-500 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
                     <span>{link.label}</span>
-                  </button>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -70,15 +59,15 @@ export function Footer() {
           <div>
             <h3 className="text-lg font-semibold mb-6">Услуги</h3>
             <ul className="space-y-3">
-              {services.map((service) => (
+              {services.map(({ title: service }) => (
                 <li key={service}>
-                  <button
-                    onClick={() => scrollToSection('#services')}
+                  <a
+                    href="#services"
                     className="flex items-center text-gray-400 hover:text-white transition-colors group"
                   >
                     <ChevronRight className="w-4 h-4 mr-2 text-red-500 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
                     <span>{service}</span>
-                  </button>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -125,17 +114,12 @@ export function Footer() {
       <div className="border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-gray-500 text-sm">
+            <p suppressHydrationWarning className="text-gray-500 text-sm">
               © {currentYear} City Key. Все права защищены.
             </p>
-            <div className="flex gap-6 text-sm text-gray-500">
-              <a href="#" className="hover:text-white transition-colors">
-                Политика конфиденциальности
-              </a>
-              <a href="#" className="hover:text-white transition-colors">
-                Пользовательское соглашение
-              </a>
-            </div>
+            <a href="#request-data" className="text-sm text-gray-400 hover:text-white">
+              Как обрабатывается заявка
+            </a>
           </div>
         </div>
       </div>
