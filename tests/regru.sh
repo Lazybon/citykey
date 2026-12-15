@@ -35,3 +35,19 @@ check 400 --json '{"name":"Test","phone":"123"}'
 check 400 --json '{"name":"Test","phone":"70000000000","website":"spam"}'
 check 413 --json "$(printf '%08200d' 0)"
 check 503 --json '{"name":"Тест","phone":"+7 (000) 000-00-00","message":"Ключ"}'
+
+# Exercise the real pull script against a local release, without a hosting credential.
+cp hosting/update-citykey.sh "$root/"
+mkdir -p "$root/www/citykeytlt.ru"
+echo original > "$root/www/citykeytlt.ru/index.html"
+git init -q -b regru "$root/site"
+git -C "$root/site" add .
+git -C "$root/site" -c user.email=ci@example.org -c user.name=CI commit -qm test
+export GIT_CONFIG_GLOBAL="$root/test-gitconfig"
+git config --file "$GIT_CONFIG_GLOBAL" url."file://$root/site".insteadOf https://github.com/Lazybon/citykey.git
+for run in 1 2; do
+  bash "$root/update-citykey.sh" || { cat "$root/.citykey-deploy/last-run.log"; exit 1; }
+  cmp "$root/www/citykeytlt.ru/index.html" dist/index.html
+  cmp "$root/www/citykeytlt.ru/api/leads.php" dist/api/leads.php
+  grep -Fxq original "$root/.citykey-deploy/initial.html"
+done

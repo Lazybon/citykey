@@ -37,53 +37,31 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  deploy:
+  publish:
     needs: build
-    if: github.ref == 'refs/heads/main' && vars.REGRU_DEPLOY_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: citykey-regru
           path: dist
-      - name: Publish assets and API before switching the page
-        working-directory: dist
-        env:
-          HOST: ${{ vars.REGRU_HOST }}
-          LOGIN: ${{ vars.REGRU_USER }}
-          WEBROOT: ${{ vars.REGRU_WEBROOT }}
-          KNOWN_HOSTS: ${{ secrets.REGRU_KNOWN_HOSTS }}
-          DEPLOY_KEY: ${{ secrets.REGRU_DEPLOY_KEY }}
+      - name: Publish only the validated site to regru
         run: |
           set -euo pipefail
-          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
-          [[ "$LOGIN" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]
-          [[ "$WEBROOT" =~ ^/[a-zA-Z0-9_./-]+$ && "$WEBROOT" != *..* && "$WEBROOT" != / ]]
-          test -n "$KNOWN_HOSTS" && test -n "$DEPLOY_KEY" || exit 1
-          umask 077
-          keydir=$(mktemp -d)
-          trap 'rm -f "$keydir/key" "$keydir/hosts"' EXIT
-          printf '%s\n' "$DEPLOY_KEY" > "$keydir/key"
-          printf '%s\n' "$KNOWN_HOSTS" > "$keydir/hosts"
-          unset DEPLOY_KEY KNOWN_HOSTS
-          sftp -b - -i "$keydir/key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$keydir/hosts" -o ConnectTimeout=15 "$LOGIN@$HOST" <<SFTP
-          cd $WEBROOT
-          -mkdir assets
-          -mkdir api
-          put assets/* assets/
-          put logo.png logo.png
-          put api/leads.php api/leads-$GITHUB_SHA.php
-          rename api/leads-$GITHUB_SHA.php api/leads.php
-          put index.html index-$GITHUB_SHA.html
-          rename index-$GITHUB_SHA.html index.html
-          SFTP
-      - name: Verify public release
-        run: |
-          curl --fail --silent --show-error --max-time 20 --retry 2 https://citykeytlt.ru/ -o page.html
-          cmp dist/index.html page.html
-          status=$(curl --silent --show-error --max-time 15 -o result -w '%{http_code}' \
-            -H 'Content-Type: application/json' -d '{}' https://citykeytlt.ru/api/leads.php)
-          test "$status" = 400
-          grep -Fxq '{"ok":false}' result
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- dist
+          tree=$(git write-tree --prefix=dist/)
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/regru > /dev/null; then
+            git fetch --no-tags --depth=1 origin refs/heads/regru
+            parent=(-p FETCH_HEAD)
+          fi
+          release=$(git commit-tree "$tree" "${parent[@]}" -m "CityKey $GITHUB_SHA")
+          git push origin "$release:refs/heads/regru"
