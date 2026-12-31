@@ -65,11 +65,15 @@ if (!is_object($data) || !is_string($data->name ?? null) || !is_string($data->ph
     respond(400);
 }
 $name = trim($data->name);
-$phone = trim($data->phone);
+$phone = preg_replace('/[\s()\-‐‑–]/u', '', $data->phone);
+if (preg_match('/\A[78]([0-9]{10})\z/', $phone, $matches)) {
+    $phone = '+7' . $matches[1];
+} elseif (preg_match('/\A[1-69][0-9]{9}\z/', $phone)) {
+    $phone = '+7' . $phone;
+}
 $message = trim($data->message ?? '');
 if (!preg_match('/\A[^\p{Cc}\p{Zl}\p{Zp}]{1,80}\z/u', $name) || !preg_match('/\S/u', $name)
-    || strlen($phone) > 32 || !preg_match('/\A\+?[0-9 ()-]+\z/', $phone)
-    || !preg_match('/^\d{10,15}$/', preg_replace('/\D/', '', $phone))
+    || strlen($data->phone) > 96 || !preg_match('/\A\+(?:7[0-9]{10}|[1-689][0-9]{9,14})\z/', $phone)
     || !preg_match('/\A.{0,1000}\z/us', $message)) {
     respond(400);
 }

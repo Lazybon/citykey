@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Header } from './sections/Header';
 import { Questions } from './sections/Questions';
 import { Hero } from './sections/Hero';
@@ -8,19 +9,20 @@ import { ContactForm } from './sections/ContactForm';
 import { Footer } from './sections/Footer';
 
 function App() {
+  const [service, setService] = useState('');
   return (
-    <div className="min-h-screen bg-white">
+    <>
       <Header />
       <main>
         <Hero />
-        <Services />
+        <Services onSelect={setService} />
         <Advantages />
         <Testimonials />
         <Questions />
-        <ContactForm />
+        <ContactForm service={service} onSelect={setService} />
       </main>
       <Footer />
-    </div>
+    </>
   );
 }
 

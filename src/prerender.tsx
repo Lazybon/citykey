@@ -4,7 +4,7 @@ import { workshop as shop, questions } from './lib/workshop';
 import { services } from './lib/services';
 
 const title = `Изготовление и ремонт ключей в Тольятти | ${shop.name}`;
-const description = `${shop.address}. Ежедневно ${shop.hours}. Дубликаты ключей, автоключи при полной утере, ремонт брелоков и автосигнализаций.`;
+const description = `${shop.address}. Ежедневно ${shop.hours}. Автоключи при полной утере, вскрытие автомобилей, дубликаты ключей и ремонт брелоков.`;
 const image = new URL('logo.png', shop.url).href;
 const id = shop.url + '#workshop';
 const schema = {

@@ -1,53 +1,39 @@
-import { Key, Car, Settings, Shield, Clock, Wrench } from 'lucide-react';
-import { workshop } from '@/lib/workshop';
+import { KeyRound, CarFront, Radio, DoorOpen, Truck } from 'lucide-react';
 
 export const services = [
   {
-    icon: Key,
-    title: 'Изготовление ключей',
-    description: `${workshop.service}. Дубликаты дверных, сейфовых, почтовых и гаражных ключей.`,
-    price: 'от 150 ₽',
-    color: 'from-amber-500 to-orange-500',
-    bgColor: 'bg-amber-50',
+    icon: KeyRound,
+    title: 'Изготовление автоключей',
+    description: 'Дубликат с чипом, смарт-ключ или новый ключ при полной утере.',
+    price: 'от 5 000 ₽',
   },
   {
-    icon: Car,
-    title: 'Автоключи',
-    description: 'Изготовление автоключей и дубликатов с чипом. Работаем с выкидными ключами и смарт-ключами.',
-    price: 'от 800 ₽',
-    color: 'from-blue-500 to-cyan-500',
-    bgColor: 'bg-blue-50',
-  },
-  {
-    icon: Settings,
+    icon: Radio,
     title: 'Ремонт брелоков',
-    description: 'Профессиональный ремонт ключей и брелоков. Замена корпусов, кнопок, батареек.',
+    description: 'Заменим корпус, кнопки или батарейку брелока сигнализации.',
     price: 'от 300 ₽',
-    color: 'from-purple-500 to-pink-500',
-    bgColor: 'bg-purple-50',
   },
   {
-    icon: Shield,
-    title: 'Автосигнализации',
-    description: 'Установка, настройка и ремонт автосигнализаций. Диагностика и устранение неисправностей.',
-    price: 'от 500 ₽',
-    color: 'from-green-500 to-emerald-500',
-    bgColor: 'bg-green-50',
+    icon: CarFront,
+    title: 'Вскрытие автомобилей',
+    description: 'Поможем, если ключ остался в салоне или дверь машины не открывается.',
+    price: 'от 2 500 ₽',
   },
   {
-    icon: Wrench,
-    title: 'Вскрытие замков',
-    description: 'Аварийное вскрытие автомобилей, квартир, сейфов без повреждений. Быстро и аккуратно.',
-    price: 'от 1000 ₽',
-    color: 'from-red-500 to-rose-500',
-    bgColor: 'bg-red-50',
+    icon: DoorOpen,
+    title: 'Изготовление ключей',
+    description: 'Дубликаты дверных, сейфовых, почтовых и гаражных ключей.',
+    price: 'от 150 ₽',
   },
   {
-    icon: Clock,
+    icon: Truck,
     title: 'Срочный выезд',
-    description: 'Выезд мастера к клиенту в течение 30 минут. Работаем по всему городу и области.',
+    description: 'Приедем к автомобилю. Уточните адрес и время выезда у мастера.',
     price: 'от 500 ₽',
-    color: 'from-indigo-500 to-violet-500',
-    bgColor: 'bg-indigo-50',
   },
 ];
+
+export type ServiceSelection = {
+  service: string;
+  onSelect: (service: string) => void;
+};

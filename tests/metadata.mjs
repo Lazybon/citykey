@@ -24,7 +24,15 @@ for (const part of [shop.address.addressLocality, shop.address.streetAddress,
   assert.ok(tags.get('og:description').includes(part) && body.includes(part), part);
 }
 assert.equal(body.match(/<h1\b/g)?.length, 1);
-assert.match(body, /<h1[^>]*>.*Тольятти<\/h1>/);
+const heading = body.match(/<h1\b[^>]*>(.*?)<\/h1>/s)[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+assert.equal(heading, 'Изготовление и ремонт ключей в Тольятти');
+const cards = [...body.matchAll(/<a class="service-row [^"]*" href="#request">(.*?)<\/a>/gs)].map(m => m[1]);
+assert.equal(cards.length, 5);
+for (const [service, price] of [['Изготовление автоключей', 'от 5 000 ₽'], ['Вскрытие автомобилей', 'от 2 500 ₽']]) {
+  assert.ok(cards.some(card => card.includes(service) && card.includes(price)), service);
+}
+assert.doesNotMatch(html, /автосигнализац|вскрытие замков|квартир|вскрытие сейфов|установ[^<]{0,20}сигнализац/i);
+assert.ok(body.includes('id="request"') && body.includes('id="contact"'));
 assert.ok(body.includes('tel:' + shop.telephone));
 assert.ok(body.includes('method="post"'));
 for (const service of graph.filter(record => record['@type'] === 'Service')) {

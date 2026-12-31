@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "review": "CITYKEY_TARGET=regru REGRU_TELEGRAM_ENABLED=true vite --mode review --host 127.0.0.1 --port 4197 --strictPort",
     "build": "tsc -b && vite build && vite build --ssr src/prerender.tsx --outDir .prerender && node scripts/prerender.mjs",
     "build:regru": "CITYKEY_TARGET=regru npm run build && mkdir -p dist/api && cp hosting/leads.php dist/api/leads.php",
     "test": "node --experimental-strip-types --test tests/*.test.ts",

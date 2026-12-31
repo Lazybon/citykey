@@ -1,50 +1,106 @@
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { useRef, useState, type FormEvent } from 'react';
+import { ArrowUpRight, CheckCircle, Clock, Mail, MapPin, Phone } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Send, Phone, User, MessageSquare, CheckCircle, Clock, MapPin, Mail, Key } from 'lucide-react';
+import { editPhone, normalizePhone, phoneError } from '@/lib/phone';
+import { services, type ServiceSelection } from '@/lib/services';
 import { workshop } from '@/lib/workshop';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
-export function ContactForm() {
+const preview = import.meta.env.DEV && import.meta.env.MODE === 'review';
+
+const contactInfo = [
+  { icon: Phone, label: 'Телефон', value: workshop.phone, href: workshop.phoneLink },
+  { icon: MapPin, label: 'Как добраться', value: workshop.address, href: workshop.mapLink },
+  { icon: Clock, label: 'Режим работы', value: `Ежедневно, ${workshop.hours}`, href: '' },
+  { icon: Mail, label: 'Электронная почта', value: workshop.email, href: workshop.emailLink },
+];
+
+function Contacts() {
+  return (
+    <div id="contact" className="min-w-0">
+      <h2>Контакты</h2>
+      <dl className="mt-7 grid gap-6">
+        {contactInfo.map(({icon: Icon, label, href, value}) => (
+          <div key={label} className="relative pl-9">
+            <dt className="text-sm text-muted-foreground"><Icon className="absolute left-0 top-1 size-5 text-accent" />{label}</dt>
+            <dd className="mt-1 font-medium [overflow-wrap:anywhere]">
+              {href ? <a href={href} target={href === workshop.mapLink ? '_blank' : undefined} rel="noopener noreferrer">{value}</a> : value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+export function ContactForm({ service, onSelect }: ServiceSelection) {
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
+  const [phoneIssue, setPhoneIssue] = useState('');
+  const [nameIssue, setNameIssue] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const previousPhone = useRef('');
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  function handlePhone(e: FormEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    const event = e.nativeEvent as InputEvent;
+    if (event.isComposing) return;
+    const edit = editPhone(previousPhone.current, input.value, input.selectionStart ?? input.value.length, event.inputType ?? '');
+    previousPhone.current = input.value = edit.value;
+    input.setSelectionRange(edit.caret, edit.caret);
+    if (phoneIssue) setPhoneIssue(phoneError(edit.value));
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isSending) return;
     const form = e.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
+    const fields = new FormData(form);
+    const name = String(fields.get('name') ?? '').trim();
+    const raw = String(fields.get('phone') ?? '');
+    const issue = phoneError(raw);
     setError('');
-    if (!String(data.name).trim() || !/^\+?[0-9 ()-]+$/.test(String(data.phone).trim()) ||
-        !/^\d{10,15}$/.test(String(data.phone).replace(/\D/g, ''))) {
-      setError('Проверьте имя и телефон. Номер должен содержать от 10 до 15 цифр.');
+    setNameIssue(!name);
+    setPhoneIssue(issue);
+    if (!name || issue) {
+      const field = !name ? nameRef.current : phoneRef.current;
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'center' });
       return;
     }
+
+    const phone = normalizePhone(raw);
+    const message = [service && `Услуга: ${service}`, String(fields.get('message') ?? '').trim()].filter(Boolean).join('\n');
     if (!__TELEGRAM_ENABLED__) {
-      const body = `Имя: ${data.name}\nТелефон: ${data.phone}\n\n${data.message}`;
+      const body = `Имя: ${name}\nТелефон: ${phone}\n\n${message}`;
       window.location.href = `${workshop.emailLink}?subject=${encodeURIComponent('Заявка с сайта City Key')}&body=${encodeURIComponent(body)}`;
       return;
     }
-    setIsSending(true);
 
+    setIsSending(true);
     try {
-      const response = await fetch(__LEADS_ENDPOINT__, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-        signal: AbortSignal.timeout(15000),
-      });
+      const response = preview
+        ? Response.json({ ok: true })
+        : await fetch(__LEADS_ENDPOINT__, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({name, phone, message, website: fields.get('website')}),
+            signal: AbortSignal.timeout(15000),
+          });
       if (response.status === 400) {
-        setError('Проверьте имя и телефон. Номер должен содержать от 10 до 15 цифр.');
+        setError('Проверьте имя, телефон и комментарий.');
       } else if (response.status === 429) {
         setError('Слишком много заявок. Попробуйте ещё раз через минуту.');
       } else if (response.status === 503) {
         setError('Приём заявок временно недоступен. Попробуйте позже.');
       } else if (response.ok && (await response.json()).ok === true) {
         form.reset();
+        previousPhone.current = '';
+        onSelect('');
         setIsDialogOpen(true);
       } else {
         setError('Не удалось подтвердить отправку. Попробуйте ещё раз позже.');
@@ -54,209 +110,71 @@ export function ContactForm() {
     } finally {
       setIsSending(false);
     }
-  };
-
-  const contactInfo = [
-    { icon: Phone, label: 'Телефон', value: workshop.phone, href: workshop.phoneLink },
-    { icon: Mail, label: 'Email', value: workshop.email, href: workshop.emailLink },
-    { icon: MapPin, label: 'Адрес', value: workshop.address, href: workshop.mapLink },
-    { icon: Clock, label: 'Режим работы', value: `Ежедневно, ${workshop.hours}` },
-    { icon: Key, label: 'Услуга', value: workshop.service },
-  ];
+  }
 
   return (
-    <section id="contact" className="py-24 bg-gradient-to-b from-white to-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <span className="inline-block px-4 py-1.5 bg-red-50 text-red-600 text-sm font-medium rounded-full mb-4">
-            Свяжитесь с нами
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 mb-6">
-            Оставьте
-            <span className="gradient-text"> заявку</span>
-          </h2>
-          <p className="text-lg text-gray-600">
-            Позвоните в мастерскую или оставьте заявку. Ответим в рабочее время.
-          </p>
-        </div>
-
-        <div className="grid lg:grid-cols-5 gap-8 lg:gap-12">
-          {/* Contact Info */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-3xl p-5 sm:p-8 border border-gray-100 shadow-soft">
-              <h3 className="text-xl font-bold text-gray-900 mb-6">Контактная информация</h3>
-              
-              <div className="space-y-5">
-                {contactInfo.map(item => (
-                  <div key={item.label} className="flex items-start gap-3 sm:gap-4">
-                    <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors">
-                      <item.icon className="w-5 h-5 text-red-600" />
-                    </div>
-                    <div className="min-w-0 font-medium text-gray-900 [overflow-wrap:anywhere]">
-                      <p className="text-sm text-gray-500 mb-0.5">{item.label}</p>
-                      {item.href ? (
-                        <a href={item.href} className="hover:text-red-600 transition-colors"
-                          target={item.href === workshop.mapLink ? '_blank' : undefined} rel="noopener noreferrer">
-                          {item.value}
-                        </a>
-                      ) : <p>{item.value}</p>}
-                    </div>
-                  </div>
-                ))}
+    <section className="shell block-section grid items-start gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
+      <div id="request" tabIndex={-1} className="request-box min-w-0">
+        <h2>Оставьте заявку</h2>
+        <p className="mb-6 mt-2 text-muted-foreground">
+          {__TELEGRAM_ENABLED__ ? `Мастер перезвонит в рабочее время, с ${workshop.opens} до ${workshop.closes}.` : 'Подготовим письмо для отправки из вашей почты.'}
+        </p>
+        {preview && <p className="mb-4 text-sm text-amber-200">Локальная проверка без отправки заявок</p>}
+        <noscript>Для отправки включите JavaScript или позвоните в мастерскую.</noscript>
+        <form method="post" onSubmit={handleSubmit} noValidate aria-busy={isSending}>
+          <fieldset disabled={isSending} className="grid min-w-0 gap-5">
+            <input name="website" tabIndex={-1} autoComplete="off" hidden />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="name">Ваше имя</label>
+                <Input ref={nameRef} id="name" name="name" autoComplete="name" required maxLength={80}
+                  placeholder="Имя" aria-invalid={nameIssue} aria-describedby={nameIssue ? 'name-issue' : undefined}
+                  onChange={e => { if (e.target.value.trim()) setNameIssue(false); }} />
+                {nameIssue && <p id="name-issue" role="alert">Укажите ваше имя.</p>}
+              </div>
+              <div>
+                <label htmlFor="phone">Телефон</label>
+                <Input ref={phoneRef} type="tel" id="phone" name="phone" autoComplete="tel" required
+                  placeholder="+7 (___) ___-__-__" onInput={handlePhone}
+                  onBlur={e => { if (e.target.value) setPhoneIssue(phoneError(e.target.value)); }}
+                  aria-invalid={!!phoneIssue} aria-describedby={phoneIssue ? 'phone-issue' : undefined} />
+                {phoneIssue && <p id="phone-issue" role="alert">{phoneIssue}</p>}
               </div>
             </div>
-
-            {/* Quick Actions */}
-            <div className="bg-gradient-to-br from-red-600 to-red-700 rounded-3xl p-8 text-white">
-              <h3 className="text-xl font-bold mb-4">Быстрый заказ</h3>
-              <p className="text-red-100 mb-6">
-                Нужна срочная помощь? Напишите нам в Telegram или позвоните.
-              </p>
-              <div className="space-y-3">
-                <a
-                  href={workshop.telegramLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 w-full bg-white text-red-600 py-3 rounded-xl font-semibold hover:bg-red-50 transition-colors"
-                >
-                  <Send className="w-5 h-5" />
-                  Написать в Telegram
-                </a>
-                <a
-                  href={workshop.phoneLink}
-                  className="flex items-center justify-center gap-2 w-full bg-red-800/50 text-white py-3 rounded-xl font-semibold hover:bg-red-800/70 transition-colors"
-                >
-                  <Phone className="w-5 h-5" />
-                  Позвонить
-                </a>
-              </div>
+            <div>
+              <label htmlFor="service">Услуга</label>
+              <select id="service" value={service} onChange={e => onSelect(e.target.value)}>
+                <option value="">Нужна консультация</option>
+                {services.map(item => <option key={item.title}>{item.title}</option>)}
+              </select>
             </div>
-          </div>
-
-          {/* Form */}
-          <div className="lg:col-span-3">
-            <div className="bg-white rounded-3xl p-8 lg:p-10 border border-gray-100 shadow-soft-lg">
-              <div className="flex items-center gap-3 mb-8">
-                <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center">
-                  <Send className="w-5 h-5 text-red-600" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900">Форма заявки</h3>
-                  <p className="text-sm text-gray-500">
-                    {__TELEGRAM_ENABLED__ ? 'Мастер перезвонит в рабочее время' : 'Откроется почтовое приложение. Отправьте письмо из него.'}
-                  </p>
-                </div>
-              </div>
-
-              <noscript>Для отправки формы включите JavaScript или свяжитесь с мастером по телефону.</noscript>
-              <form method="post" onSubmit={handleSubmit} aria-busy={isSending} className="space-y-6">
-                <input name="website" tabIndex={-1} autoComplete="off" hidden />
-                <div className="grid sm:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-gray-700 font-medium flex items-center gap-2">
-                      <User className="w-4 h-4 text-gray-400" />
-                      Ваше имя
-                    </Label>
-                    <Input
-                      id="name"
-                      name="name"
-                      type="text"
-                      placeholder="Иван Иванов"
-                      autoComplete="name"
-                      maxLength={80}
-                      disabled={isSending}
-                      required
-                      className="h-12 rounded-xl border-gray-200 focus:border-red-500 focus:ring-red-500/20 transition-all"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="phone" className="text-gray-700 font-medium flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-gray-400" />
-                      Телефон
-                    </Label>
-                    <Input
-                      id="phone"
-                      name="phone"
-                      type="tel"
-                      placeholder="+7 (___) ___-__-__"
-                      autoComplete="tel"
-                      maxLength={32}
-                      disabled={isSending}
-                      required
-                      className="h-12 rounded-xl border-gray-200 focus:border-red-500 focus:ring-red-500/20 transition-all"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="message" className="text-gray-700 font-medium flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-gray-400" />
-                    Что нужно сделать?
-                  </Label>
-                  <Textarea
-                    id="message"
-                    name="message"
-                    placeholder="Опишите вашу проблему или нужную услугу..."
-                    maxLength={1000}
-                    disabled={isSending}
-                    rows={5}
-                    className="rounded-xl border-gray-200 focus:border-red-500 focus:ring-red-500/20 resize-none transition-all"
-                  />
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={isSending}
-                  size="lg"
-                  className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-6 rounded-xl transition-all duration-300 shadow-lg shadow-red-200 hover:shadow-xl hover:shadow-red-200"
-                >
-                  <Send className="mr-2 h-5 w-5" />
-                  {isSending ? 'Отправляем…' : __TELEGRAM_ENABLED__ ? 'Отправить заявку' : 'Подготовить письмо'}
-                </Button>
-
-                {error && (
-                  <p role="alert" className="text-sm text-red-700">
-                    {error} Можно также <a className="underline" href={workshop.phoneLink}>позвонить</a>.
-                  </p>
-                )}
-
-                <p id="request-data" className="text-sm text-gray-600">
-                  {__TELEGRAM_ENABLED__
-                    ? 'При отправке заявки мастерская получит ваше имя, телефон и комментарий в Telegram, чтобы связаться с вами. Не указывайте пароли и данные документов.'
-                    : 'Если почта не открывается, напишите на '}{!__TELEGRAM_ENABLED__ && (
-                    <a href={workshop.emailLink} className="underline">{workshop.email}</a>
-                  )}
-                </p>
-              </form>
+            <div>
+              <label htmlFor="message">Комментарий <span className="font-normal text-muted-foreground">(необязательно)</span></label>
+              <Textarea id="message" name="message" rows={3} maxLength={920} placeholder="Что нужно сделать?" />
             </div>
-          </div>
-        </div>
+            {error && <p role="alert">{error} Можно также <a href={workshop.phoneLink} className="underline">позвонить</a>.</p>}
+            <button type="submit" className="action primary" ref={submitRef}>
+              {isSending ? 'Отправляем…' : __TELEGRAM_ENABLED__ ? 'Отправить заявку' : 'Подготовить письмо'}
+              <ArrowUpRight />
+            </button>
+            <p id="request-data" className="text-sm text-muted-foreground">
+              {__TELEGRAM_ENABLED__ ? 'Мастерская получит ваше имя, телефон и описание заявки в Telegram. Не указывайте пароли и данные документов.' : `Отправьте письмо из почтового приложения на ${workshop.email}.`}
+            </p>
+          </fieldset>
+        </form>
       </div>
-
-      {/* Success Dialog */}
+      <Contacts />
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-md rounded-3xl">
-          <DialogHeader className="text-center">
-            <div className="mx-auto w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-4">
-              <CheckCircle className="w-10 h-10 text-green-600" />
-            </div>
-            <DialogTitle className="text-2xl font-bold text-gray-900">
-              Заявка отправлена!
-            </DialogTitle>
-            <DialogDescription className="text-gray-600">
-              Спасибо за обращение. Наш мастер свяжется с вами в ближайшее время.
-            </DialogDescription>
+        <DialogContent className="rounded-2xl sm:max-w-md" onCloseAutoFocus={event => {
+          event.preventDefault();
+          submitRef.current?.focus();
+        }}>
+          <DialogHeader>
+            <CheckCircle className="mb-3 size-10 text-green-400" />
+            <DialogTitle className="text-2xl">{preview ? 'Форма проверена' : 'Заявка отправлена!'}</DialogTitle>
+            <DialogDescription>{preview ? 'Это локальный просмотр. Данные не отправлены.' : 'Мастер свяжется с вами в рабочее время.'}</DialogDescription>
           </DialogHeader>
-          <div className="mt-6">
-            <Button
-              onClick={() => setIsDialogOpen(false)}
-              className="w-full bg-red-600 hover:bg-red-700 rounded-xl py-6"
-            >
-              Отлично
-            </Button>
-          </div>
+          <button type="button" className="action primary" onClick={() => setIsDialogOpen(false)}>Готово</button>
         </DialogContent>
       </Dialog>
     </section>

@@ -1,9 +1,9 @@
 import { z } from 'zod';
+import { normalizePhone } from '../src/lib/phone.ts';
 
 const leadSchema = z.object({
   name: z.string().trim().min(1).max(80).regex(/^[^\r\n]+$/),
-  phone: z.string().trim().max(32).regex(/^\+?[0-9 ()-]+$/)
-    .refine(value => /^\d{10,15}$/.test(value.replace(/\D/g, ''))),
+  phone: z.string().trim().max(32).transform(normalizePhone).pipe(z.string().min(1)),
   message: z.string().trim().max(1000).default(''),
   website: z.literal('').optional(),
 });

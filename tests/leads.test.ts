@@ -27,7 +27,7 @@ test('sends plain text to the configured chat only and returns no customer data'
     assert.equal(payload.parse_mode, undefined);
     assert.equal(payload.link_preview_options.is_disabled, true);
     assert.ok(payload.text.includes('Имя: Анна\n'));
-    assert.ok(payload.text.includes(lead.phone));
+    assert.ok(payload.text.includes('Телефон: +70000000000'));
     assert.ok(payload.text.includes(lead.message));
     return Response.json({ ok: true, result: { message_id: 1 } });
   });
@@ -43,7 +43,7 @@ test('rejects invalid requests before calling Telegram', async t => {
   assert.equal((await submit(lead, { 'content-type': 'text/plain' })).status, 415);
   assert.equal((await submit(lead, { 'sec-fetch-site': 'cross-site' })).status, 403);
   assert.equal((await submit('a'.repeat(8193))).status, 413);
-  for (const data of ['{', {}, { name: '  ' }, { phone: '123' }, { phone: 'x70000000000' },
+  for (const data of ['{', {}, { name: '  ' }, { phone: '123' }, { phone: '+7999123456' }, { phone: '8999123456' }, { phone: 'x70000000000' },
     { message: 'a'.repeat(1001) }, { website: 'spam' }]) {
     const invalid = typeof data === 'string' || !Object.keys(data).length ? data : { ...lead, ...data };
     assert.equal((await submit(invalid)).status, 400);
