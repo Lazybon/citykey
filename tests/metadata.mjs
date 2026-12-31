@@ -11,6 +11,9 @@ assert.ok(head.includes(`<link rel="canonical" href="${url}"`));
 assert.equal(tags.get('og:title'), head.match(/<title>(.+?)<\/title>/)[1]);
 assert.equal(tags.get('description'), tags.get('og:description'));
 assert.equal(tags.get('og:image'), url + 'logo.png');
+// REG.RU deploys the HTML without separate favicon files.
+assert.match(head, /<link rel="icon" [^>]*href="data:image\/png;base64,/);
+assert.match(head, /<link rel="icon" [^>]*href="data:image\/svg\+xml[,;]/);
 const logo = readFileSync('dist/logo.png');
 assert.equal(logo.readUInt32BE(16), Number(tags.get('og:image:width')));
 assert.equal(logo.readUInt32BE(20), Number(tags.get('og:image:height')));
